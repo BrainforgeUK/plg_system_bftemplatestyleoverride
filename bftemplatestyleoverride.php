@@ -2,24 +2,31 @@
 /**
  * @package   Template style override plugin by Brainforge
  * @author    https://www.brainforge.co.uk
- * @copyright (C) 2020-2023 Jonathan Brain. All rights reserved.
+ * @copyright (C) 2020-2026 Jonathan Brain. All rights reserved.
  * @license   GNU/GPLv3 http://www.gnu.org/licenses/gpl-3.0.html
  */
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
-use Joomla\Registry\Registry;
+use Joomla\Database\DatabaseInterface;
 
 defined('_JEXEC') or die('Restricted access');
 
 class plgSystemBftemplatestyleoverride extends CMSPlugin
 {
+	protected $autoloadLanguage = true;
+
 	const TEMPLATESTYLEOVERIDESTATE = "Bftemplatestyleoverride.template.";
 
+	/*
+	 */
 	public function __construct(&$subject, $config) {
 		parent::__construct($subject, $config);
 	}
 
+	/*
+	 */
 	public function onAfterRoute() {
 		$app = Factory::getApplication();
 		switch($app->getName())
@@ -54,12 +61,14 @@ class plgSystemBftemplatestyleoverride extends CMSPlugin
 
 		if (!$tid)
 		{
+			$app->enqueueMessage(Text::_('PLG_SYSTEM_BFTEMPLATESTYLEOVERRIDE_STYLENOTAVAILABLE'), 'error');
+
 			$tid = $app->getUserState(self::TEMPLATESTYLEOVERIDESTATE . $client_id, null);
 		}
 
 		if ($tid) {
 			// Load style
-			$db = \JFactory::getDbo();
+			$db = Factory::getContainer()->get(DatabaseInterface::class);
 			$query = $db->getQuery(true)
 				->select('s.id, s.home, s.template, s.params AS styleParams, e.manifest_cache, e.params')
 				->from('#__template_styles as s')
