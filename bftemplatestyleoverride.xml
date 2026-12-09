@@ -57,9 +57,8 @@
 								sql_order="t.title ASC"
 								key_field="id"
 								value_field="title"
-								required="true"
 						>
-							<option></option>
+							<option>JDEFAULT</option>
 						</field>
 					</form>
 				</field>

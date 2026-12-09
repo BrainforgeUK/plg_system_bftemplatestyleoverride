@@ -41,7 +41,7 @@ class plgSystemBftemplatestyleoverride extends CMSPlugin
 				return;
 		}
 
-		$tid = 0;
+		$tid = null;
 		$talias = $app->input->getCmd($this->params->get('paramname', 'bftemplatestyleid'), null);
 		if (!empty($talias))
 		{
@@ -53,63 +53,67 @@ class plgSystemBftemplatestyleoverride extends CMSPlugin
 					if ($stylealias->paramvalue == $talias)
 					{
 						$tid = $stylealias->styleid;
+						if (empty($tid))
+						{
+							$app->setUserState(self::TEMPLATESTYLEOVERIDESTATE . $client_id, $tid);
+							return;
+						}
 						break;
 					}
 				}
 			}
+
+			if (empty($tid))
+			{
+				$app->enqueueMessage(Text::_('PLG_SYSTEM_BFTEMPLATESTYLEOVERRIDE_STYLENOTAVAILABLE'), 'error');
+			}
 		}
 
-		if (!$tid)
+		if (empty($tid))
 		{
-			$app->enqueueMessage(Text::_('PLG_SYSTEM_BFTEMPLATESTYLEOVERRIDE_STYLENOTAVAILABLE'), 'error');
-
 			$tid = $app->getUserState(self::TEMPLATESTYLEOVERIDESTATE . $client_id, null);
-		}
-
-		if ($tid) {
-			// Load style
-			$db = Factory::getContainer()->get(DatabaseInterface::class);
-			$query = $db->getQuery(true)
-				->select('s.id, s.home, s.template, s.params AS styleParams, e.manifest_cache, e.params')
-				->from('#__template_styles as s')
-				->where('s.client_id = ' . $client_id)
-				->where('e.enabled = 1')
-				->where('s.id = ' . $tid)
-				->join('LEFT', '#__extensions as e ' .
-					'ON e.element=s.template ' .
-					'AND e.type=' . $db->quote('template') . ' ' .
-					'AND e.client_id=s.client_id');
-
-			$db->setQuery($query);
-			$selectedTemplate = $db->loadObject();
-		}
-
-		if (!empty($selectedTemplate)) {
-			if (!is_object($selectedTemplate->manifest_cache))
-			{
-				$selectedTemplate->manifest_cache = json_decode($selectedTemplate->manifest_cache);
-			}
-
-			$template = new \stdClass();
-			$template->template = $selectedTemplate->template;
-			$template->inheritable = $selectedTemplate->manifest_cache->inheritable;
-			$template->parent = $selectedTemplate->manifest_cache->parent;
-			if (empty($selectedTemplate->styleParams))
-			{
-				$template->params = json_decode($selectedTemplate->params);
-			}
-			else
-			{
-				$template->params = json_decode($selectedTemplate->styleParams);
-			}
-
-			$app->setTemplate($template);
+			if (empty($tid)) return;
 		}
 		else
 		{
-			$id = 0;
+			$app->setUserState(self::TEMPLATESTYLEOVERIDESTATE . $client_id, $tid);
 		}
 
-		$app->setUserState(self::TEMPLATESTYLEOVERIDESTATE . $client_id, $tid);
+		// Load style
+		$db = Factory::getContainer()->get(DatabaseInterface::class);
+		$query = $db->getQuery(true)
+			->select('s.id, s.home, s.template, s.params AS styleParams, e.manifest_cache, e.params')
+			->from('#__template_styles as s')
+			->where('s.client_id = ' . $client_id)
+			->where('e.enabled = 1')
+			->where('s.id = ' . $tid)
+			->join('LEFT', '#__extensions as e ' .
+				'ON e.element=s.template ' .
+				'AND e.type=' . $db->quote('template') . ' ' .
+				'AND e.client_id=s.client_id');
+
+		$db->setQuery($query);
+		$selectedTemplate = $db->loadObject();
+		if (empty($selectedTemplate)) return;
+
+		if (!is_object($selectedTemplate->manifest_cache))
+		{
+			$selectedTemplate->manifest_cache = json_decode($selectedTemplate->manifest_cache);
+		}
+
+		$template = new \stdClass();
+		$template->template = $selectedTemplate->template;
+		$template->inheritable = $selectedTemplate->manifest_cache->inheritable;
+		$template->parent = $selectedTemplate->manifest_cache->parent;
+		if (empty($selectedTemplate->styleParams))
+		{
+			$template->params = json_decode($selectedTemplate->params);
+		}
+		else
+		{
+			$template->params = json_decode($selectedTemplate->styleParams);
+		}
+
+		$app->setTemplate($template);
 	}
 }
