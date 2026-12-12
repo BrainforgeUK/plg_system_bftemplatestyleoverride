@@ -41,6 +41,13 @@ class plgSystemBftemplatestyleoverride extends CMSPlugin
 				return;
 		}
 
+		if (!isset($_COOKIE['bftemplatestyleoverride_' . $client_id]))
+		{
+			$app->setUserState(self::TEMPLATESTYLEOVERIDESTATE . $client_id, null);
+
+			setcookie('bftemplatestyleoverride_' . $client_id, "1", 0, '/');
+		}
+
 		$tid = null;
 		$talias = $app->input->getCmd($this->params->get('paramname', 'bftemplatestyleid'), null);
 		if (!empty($talias))
